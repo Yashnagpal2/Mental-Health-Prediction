@@ -1,6 +1,8 @@
-fastapi
-uvicorn
-pydantic
-joblib
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.0
 pandas
-scikit-learn
+numpy
+joblib
+# Must match the version used to train/save the model (the pickle breaks on newer versions)
+scikit-learn==1.6.1

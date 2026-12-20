@@ -1,314 +1,143 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Student Mental Health Score Predictor</title>
-  <meta name="description" content="Estimate a student's mental health score from social media use, sleep, study and activity habits.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Mental Health Predictor</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --text:#1c2333; --muted:#6b7488; --border:#dfe4ee;
+    --primary:#4f46e5; --primary-h:#4338ca; --good:#16a34a; --mod:#d97706; --bad:#dc2626;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1320; --card:#181d2e; --text:#e8ebf5; --muted:#9aa3ba; --border:#2a3148; --primary:#6366f1; --primary-h:#818cf8; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  .wrap{max-width:860px;margin:0 auto;padding:28px 16px 48px}
+  h1{margin:0 0 4px;font-size:1.7rem}
+  .sub{color:var(--muted);margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:.85rem;font-weight:600;margin-bottom:6px}
+  .hint{font-weight:400;color:var(--muted)}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);font-size:.95rem}
+  input:focus,select:focus{outline:2px solid var(--primary);outline-offset:1px}
+  h3{margin:22px 0 10px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  h3:first-child{margin-top:0}
+  .full{grid-column:1/-1}
+  button{margin-top:22px;width:100%;padding:13px;border:0;border-radius:10px;background:var(--primary);color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+  button:hover{background:var(--primary-h)} button:disabled{opacity:.6;cursor:wait}
+  #result{display:none;margin-top:22px;text-align:center}
+  .score{font-size:3.2rem;font-weight:700;line-height:1}
+  .badge{display:inline-block;margin:10px 0;padding:4px 14px;border-radius:99px;font-weight:600;color:#fff}
+  .bar{height:10px;background:var(--border);border-radius:99px;overflow:hidden;margin:14px auto 6px;max-width:420px}
+  .bar>div{height:100%;width:0;transition:width .6s}
+  .err{color:var(--bad);margin-top:14px;text-align:center;display:none}
+  .note{font-size:.78rem;color:var(--muted);margin-top:18px;text-align:center}
+</style>
 </head>
 <body>
-  <!-- Brain artwork, defined once and reused with <use> -->
-  <svg class="sprite" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id="brain-stroke" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#5fd1c1"/>
-        <stop offset="1" stop-color="#8b7cf6"/>
-      </linearGradient>
-      <linearGradient id="brain-fill" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#5fd1c1" stop-opacity="0.16"/>
-        <stop offset="1" stop-color="#8b7cf6" stop-opacity="0.22"/>
-      </linearGradient>
-    </defs>
+<div class="wrap">
+  <h1>Student Mental Health Predictor</h1>
+  <p class="sub">Enter a student's lifestyle and social media habits to predict a mental health score.</p>
 
-    <symbol id="brain" viewBox="0 0 400 320">
-      <!-- body of the brain and brain stem -->
-      <path d="M120 200 C70 190 50 140 80 100 C90 60 140 40 180 55 C210 30 270 35 295 70 C340 75 365 120 345 160 C365 190 340 230 300 232 C290 262 250 275 225 255 C205 275 160 270 150 240 C140 235 130 220 120 200 Z"
-            fill="url(#brain-fill)" stroke="url(#brain-stroke)" stroke-width="4" stroke-linejoin="round"/>
-      <path d="M215 258 C218 280 222 296 228 308 L250 308 C245 292 243 276 246 258"
-            fill="none" stroke="url(#brain-stroke)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-
-      <!-- folds -->
-      <g fill="none" stroke="url(#brain-stroke)" stroke-width="3" stroke-linecap="round" opacity="0.85">
-        <path d="M200 58 C195 100 215 130 200 170"/>
-        <path d="M110 150 C130 130 150 140 160 120"/>
-        <path d="M160 120 C175 100 200 110 205 90"/>
-        <path d="M95 112 C115 100 125 85 150 85"/>
-        <path d="M230 120 C250 105 275 115 285 95"/>
-        <path d="M205 90 C220 75 245 80 255 62"/>
-        <path d="M190 160 C210 145 230 160 250 145"/>
-        <path d="M250 145 C270 130 300 145 320 130"/>
-        <path d="M130 200 C150 185 170 195 185 180"/>
-        <path d="M185 180 C200 170 215 185 235 175"/>
-        <path d="M235 175 C255 165 275 180 295 170"/>
-        <path d="M300 205 C285 198 270 208 255 200"/>
-        <path d="M160 238 C175 226 190 236 205 225"/>
-      </g>
-
-      <!-- neural connections -->
-      <g fill="none" stroke="#5fd1c1" stroke-width="1.2" opacity="0.45">
-        <path d="M150 85 L205 90 L285 95"/>
-        <path d="M110 150 L185 180 L250 145 L320 130"/>
-        <path d="M185 180 L205 225 L255 200 L295 170"/>
-        <path d="M160 120 L250 145"/>
-      </g>
-
-      <!-- neural nodes -->
-      <g fill="#7fe0d2">
-        <circle class="brain-node" cx="150" cy="85" r="4.5"/>
-        <circle class="brain-node" cx="205" cy="90" r="4.5"/>
-        <circle class="brain-node" cx="285" cy="95" r="4.5"/>
-        <circle class="brain-node" cx="110" cy="150" r="4.5"/>
-        <circle class="brain-node" cx="160" cy="120" r="4"/>
-        <circle class="brain-node" cx="185" cy="180" r="4.5"/>
-        <circle class="brain-node" cx="250" cy="145" r="4.5"/>
-        <circle class="brain-node" cx="320" cy="130" r="4.5"/>
-        <circle class="brain-node" cx="205" cy="225" r="4"/>
-        <circle class="brain-node" cx="255" cy="200" r="4"/>
-        <circle class="brain-node" cx="295" cy="170" r="4.5"/>
-      </g>
-    </symbol>
-  </svg>
-
-  <header class="site-header">
-    <div class="hero-text">
-      <h1>Student mental health score predictor</h1>
-      <p>Enter a student's social media habits and daily routine to get a model-based estimate of their mental health score.</p>
+  <form id="form" class="card">
+    <h3>Profile</h3>
+    <div class="grid">
+      <div><label>Age</label><input type="number" name="Age" min="10" max="60" value="21" required></div>
+      <div><label>Gender</label><select name="Gender"></select></div>
+      <div><label>Academic level</label><select name="Academic_Level"></select></div>
+      <div><label>Country</label><select name="Country"></select></div>
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <svg class="hero-brain"><use href="#brain"/></svg>
+
+    <h3>Daily routine</h3>
+    <div class="grid">
+      <div><label>Study hours <span class="hint">/ day</span></label><input type="number" name="Study_Hours" min="0" max="24" step="0.1" value="4" required></div>
+      <div><label>Sleep hours <span class="hint">/ night</span></label><input type="number" name="Sleep_Hours_Per_Night" min="0" max="24" step="0.1" value="7" required></div>
+      <div><label>Physical activity <span class="hint">hours / day</span></label><input type="number" name="Physical_Activity_Hours" min="0" max="24" step="0.1" value="1" required></div>
+      <div><label>Stress level</label><select name="Stress_Level"></select></div>
     </div>
-  </header>
 
-  <main class="layout">
-    <!-- ================= FORM ================= -->
-    <form id="predict-form" class="form" novalidate>
-      <div id="form-banner" class="banner" role="alert" hidden></div>
+    <h3>Social media</h3>
+    <div class="grid">
+      <div><label>Average usage <span class="hint">hours / day</span></label><input type="number" name="Avg_Daily_Usage_Hours" min="0" max="24" step="0.1" value="4" required></div>
+      <div><label>Phone unlocks <span class="hint">/ day</span></label><input type="number" name="Daily_Unlocks" min="0" max="1000" value="80" required></div>
+      <div><label>Most used platform</label><select name="Most_Used_Platform"></select></div>
+      <div><label>Main purpose</label><select name="Purpose_Of_Use"></select></div>
+    </div>
 
-      <fieldset class="group">
-        <legend>About the student</legend>
+    <button id="btn" type="submit">Predict</button>
+    <div class="err" id="err"></div>
 
-        <div class="grid">
-          <div class="field">
-            <label for="age">Age</label>
-            <div class="input-wrap">
-              <input type="number" id="age" name="age" inputmode="numeric" min="10" max="100" step="1" placeholder="20" required>
-              <span class="unit">years</span>
-            </div>
-            <p class="error" data-error-for="age"></p>
-          </div>
+    <div id="result">
+      <div class="score" id="score"></div>
+      <div class="badge" id="badge"></div>
+      <div class="bar"><div id="fill"></div></div>
+      <div class="hint">Score out of 10 (higher = better well-being)</div>
+      <p id="msg"></p>
+    </div>
+    <p class="note">This is a statistical estimate for learning purposes, not a medical diagnosis. If you are struggling, please speak to a qualified professional.</p>
+  </form>
+</div>
 
-          <div class="field">
-            <label for="country">Country</label>
-            <input type="text" id="country" name="country" list="country-list" placeholder="Start typing, e.g. India" autocomplete="off" required>
-            <datalist id="country-list">
-              <option value="India"></option>
-              <option value="USA"></option>
-              <option value="Canada"></option>
-              <option value="Australia"></option>
-              <option value="UK"></option>
-              <option value="Germany"></option>
-              <option value="Mexico"></option>
-              <option value="Turkey"></option>
-              <option value="France"></option>
-              <option value="Other"></option>
-            </datalist>
-            <p class="hint">Countries outside this list are grouped as “Other” by the model.</p>
-            <p class="error" data-error-for="country"></p>
-          </div>
-        </div>
+<script>
+// Change this if the API runs on another host, e.g. "http://127.0.0.1:8000"
+const API = "";
 
-        <div class="field">
-          <span class="label" id="gender-label">Gender</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="gender-label">
-            <label><input type="radio" name="gender" value="Male" required><span>Male</span></label>
-            <label><input type="radio" name="gender" value="Female"><span>Female</span></label>
-          </div>
-          <p class="error" data-error-for="gender"></p>
-        </div>
+const form = document.getElementById("form");
+const $ = id => document.getElementById(id);
 
-        <div class="field">
-          <span class="label" id="academic-label">Academic level</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="academic-label">
-            <label><input type="radio" name="academic_level" value="High School" required><span>High School</span></label>
-            <label><input type="radio" name="academic_level" value="Undergraduate"><span>Undergraduate</span></label>
-            <label><input type="radio" name="academic_level" value="Graduate"><span>Graduate</span></label>
-          </div>
-          <p class="error" data-error-for="academic_level"></p>
-        </div>
-      </fieldset>
+async function loadOptions(){
+  try{
+    const opts = await (await fetch(API + "/options")).json();
+    for(const [name, values] of Object.entries(opts)){
+      const sel = form.elements[name];
+      sel.innerHTML = values.map(v => `<option value="${v}">${v}</option>`).join("");
+    }
+    form.elements.Gender.value = "Female";
+    form.elements.Academic_Level.value = "Undergraduate";
+    form.elements.Country.value = "India";
+    form.elements.Stress_Level.value = "Medium";
+    form.elements.Most_Used_Platform.value = "Instagram";
+    form.elements.Purpose_Of_Use.value = "Entertainment";
+  }catch(e){ showErr("Cannot reach the API. Is the server running?"); }
+}
 
-      <fieldset class="group">
-        <legend>Social media use</legend>
+function showErr(t){ const e = $("err"); e.textContent = t; e.style.display = t ? "block" : "none"; }
 
-        <div class="grid">
-          <div class="field">
-            <label for="most_used_platform">Most used platform</label>
-            <select id="most_used_platform" name="most_used_platform" required>
-              <option value="" selected disabled>Choose a platform</option>
-              <option>Facebook</option>
-              <option>Instagram</option>
-              <option>KakaoTalk</option>
-              <option>LINE</option>
-              <option>LinkedIn</option>
-              <option>Snapchat</option>
-              <option>TikTok</option>
-              <option>Twitter</option>
-              <option>VKontakte</option>
-              <option>WeChat</option>
-              <option>WhatsApp</option>
-              <option>YouTube</option>
-            </select>
-            <p class="error" data-error-for="most_used_platform"></p>
-          </div>
+form.addEventListener("submit", async ev => {
+  ev.preventDefault(); showErr(""); $("result").style.display = "none";
+  const payload = {};
+  for(const el of form.elements){
+    if(!el.name) continue;
+    payload[el.name] = el.type === "number" ? Number(el.value) : el.value;
+  }
+  payload.Age = Math.round(payload.Age);
+  payload.Daily_Unlocks = Math.round(payload.Daily_Unlocks);
 
-          <div class="field">
-            <label for="purpose_of_use">Main purpose</label>
-            <select id="purpose_of_use" name="purpose_of_use" required>
-              <option value="" selected disabled>Choose a purpose</option>
-              <option>Education</option>
-              <option>Entertainment</option>
-              <option>Networking</option>
-              <option>News</option>
-            </select>
-            <p class="error" data-error-for="purpose_of_use"></p>
-          </div>
+  const btn = $("btn"); btn.disabled = true; btn.textContent = "Predicting...";
+  try{
+    const res = await fetch(API + "/predict", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)});
+    const data = await res.json();
+    if(!res.ok){
+      const d = data.detail;
+      throw new Error(Array.isArray(d) ? d.map(x => x.loc.slice(-1) + ": " + x.msg).join("; ") : d);
+    }
+    const color = data.category === "Good" ? "var(--good)" : data.category === "Moderate" ? "var(--mod)" : "var(--bad)";
+    $("score").textContent = data.predicted_score.toFixed(2);
+    $("score").style.color = color;
+    $("badge").textContent = data.category; $("badge").style.background = color;
+    $("msg").textContent = data.message;
+    $("fill").style.background = color;
+    $("result").style.display = "block";
+    requestAnimationFrame(() => $("fill").style.width = Math.min(100, data.predicted_score * 10) + "%");
+  }catch(e){ showErr(e.message || "Something went wrong."); }
+  finally{ btn.disabled = false; btn.textContent = "Predict"; }
+});
 
-          <div class="field">
-            <label for="avg_daily_usage_hours">Daily usage</label>
-            <div class="input-wrap">
-              <input type="number" id="avg_daily_usage_hours" name="avg_daily_usage_hours" inputmode="decimal" min="0" max="24" step="0.1" placeholder="4.5" required>
-              <span class="unit">hours</span>
-            </div>
-            <p class="error" data-error-for="avg_daily_usage_hours"></p>
-          </div>
-
-          <div class="field">
-            <label for="daily_unlocks">Phone unlocks per day</label>
-            <div class="input-wrap">
-              <input type="number" id="daily_unlocks" name="daily_unlocks" inputmode="numeric" min="0" step="1" placeholder="80" required>
-              <span class="unit">times</span>
-            </div>
-            <p class="error" data-error-for="daily_unlocks"></p>
-          </div>
-        </div>
-      </fieldset>
-
-      <fieldset class="group">
-        <legend>Daily routine</legend>
-
-        <div class="grid">
-          <div class="field">
-            <label for="study_hours">Study time</label>
-            <div class="input-wrap">
-              <input type="number" id="study_hours" name="study_hours" inputmode="decimal" min="0" max="24" step="0.1" placeholder="3" required>
-              <span class="unit">hours</span>
-            </div>
-            <p class="error" data-error-for="study_hours"></p>
-          </div>
-
-          <div class="field">
-            <label for="physical_activity_hours">Physical activity</label>
-            <div class="input-wrap">
-              <input type="number" id="physical_activity_hours" name="physical_activity_hours" inputmode="decimal" min="0" max="24" step="0.1" placeholder="1" required>
-              <span class="unit">hours</span>
-            </div>
-            <p class="error" data-error-for="physical_activity_hours"></p>
-          </div>
-
-          <div class="field">
-            <label for="sleep_hours_per_night">Sleep per night</label>
-            <div class="input-wrap">
-              <input type="number" id="sleep_hours_per_night" name="sleep_hours_per_night" inputmode="decimal" min="0" max="24" step="0.1" placeholder="7" required>
-              <span class="unit">hours</span>
-            </div>
-            <p class="error" data-error-for="sleep_hours_per_night"></p>
-          </div>
-        </div>
-
-        <div class="field">
-          <span class="label" id="stress-label">Stress level</span>
-          <div class="segmented stress" role="radiogroup" aria-labelledby="stress-label">
-            <label><input type="radio" name="stress_level" value="Low" required><span>Low</span></label>
-            <label><input type="radio" name="stress_level" value="Medium"><span>Medium</span></label>
-            <label><input type="radio" name="stress_level" value="High"><span>High</span></label>
-            <label><input type="radio" name="stress_level" value="Very High"><span>Very High</span></label>
-          </div>
-          <p class="error" data-error-for="stress_level"></p>
-        </div>
-      </fieldset>
-
-      <div class="actions">
-        <button type="submit" id="submit-btn" class="btn primary">
-          <span class="btn-spinner" aria-hidden="true"></span>
-          <span class="btn-label">Predict score</span>
-        </button>
-        <button type="button" id="reset-btn" class="btn ghost">Clear form</button>
-      </div>
-    </form>
-
-    <!-- ================= RESULT ================= -->
-    <aside class="result-panel" id="result-panel" data-state="empty" aria-live="polite" aria-label="Prediction result">
-      <div class="result-inner">
-        <svg class="panel-brain" aria-hidden="true"><use href="#brain"/></svg>
-
-        <!-- Empty -->
-        <section id="state-empty" class="state">
-          <div class="gauge gauge-empty" aria-hidden="true">
-            <svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="84"/></svg>
-            <div class="gauge-center"><span class="dash">–</span></div>
-          </div>
-          <h2>Your result will appear here</h2>
-          <p>Fill in every field and choose <strong>Predict score</strong>.</p>
-        </section>
-
-        <!-- Loading -->
-        <section id="state-loading" class="state" hidden>
-          <div class="gauge gauge-loading" aria-hidden="true">
-            <svg viewBox="0 0 200 200">
-              <circle class="track" cx="100" cy="100" r="84"/>
-              <circle class="spin" cx="100" cy="100" r="84"/>
-            </svg>
-          </div>
-          <h2>Running the model</h2>
-          <p>Waiting for the server to respond…</p>
-        </section>
-
-        <!-- Success -->
-        <section id="state-result" class="state" hidden>
-          <div class="gauge" role="img" id="gauge" aria-label="Predicted score">
-            <svg viewBox="0 0 200 200">
-              <circle class="track" cx="100" cy="100" r="84"/>
-              <circle class="progress" id="gauge-progress" cx="100" cy="100" r="84"/>
-            </svg>
-            <div class="gauge-center">
-              <span class="score" id="score-value">0.00</span>
-              <span class="score-max">out of 10</span>
-            </div>
-          </div>
-          <h2 id="result-title">Predicted mental health score</h2>
-          <p id="result-note"></p>
-          <p class="disclaimer">This is a statistical estimate from a trained model. It is not a diagnosis or a substitute for professional advice.</p>
-        </section>
-
-        <!-- Error -->
-        <section id="state-error" class="state state-error" hidden>
-          <div class="error-mark" aria-hidden="true">!</div>
-          <h2 id="error-title">Something went wrong</h2>
-          <p id="error-message"></p>
-        </section>
-
-      </div>
-    </aside>
-  </main>
-
-  <footer class="site-footer">
-    Connected to <code id="api-base-label"></code>
-  </footer>
-
-  <script src="script.js"></script>
+loadOptions();
+</script>
 </body>
 </html>
